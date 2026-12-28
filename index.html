@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주도테마 캘린더</title>
+<meta name="description" content="국내 증시의 하루 주도테마와 주도주를 월간 달력으로 정리한 페이지">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 트레이딩 데스크의 장부 — 차분하고 숫자가 또렷한
+   IDEA: 평일 5칸 월간 장부. 하루 = 테마 키워드 최대 2개 + 주도주 최대 2개
+   PICTURE: 달력 자체. 테마 칩은 강도만큼 빨강이 진해지고, 종목은 ★ 줄
+   COLOUR/TYPE: 종이 흰/먹색, 상승 빨강 #e0262b · IBM Plex Sans KR + Plex Mono 숫자
+   LAYOUT: 월 이동 → 달력 → 선택한 날 상세 */
+:root{color-scheme:light;--bg:#f6f5f1;--card:#fff;--ink:#14161a;--mute:#6b6f78;--line:#e3e1da;--up:#e0262b;--dn:#1f5fd6;--gold:#b07800;--ok:#17894a}
+html:root.m-dark{color-scheme:dark;--bg:#101215;--card:#181b20;--ink:#eceef2;--mute:#949aa5;--line:#2a2e36;--gold:#f2b632;--ok:#3ecf7a}
+html:root.m-light{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.num{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}:focus-visible{outline:2px solid var(--up);outline-offset:2px}
+.disc{color:var(--mute);font-size:13px;margin:18px 0 0}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(16px,3vw,40px) max(4vw,12px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>{let m=null;try{m=localStorage.getItem('cal-theme')}catch(e){}const r=document.documentElement,t=r.dataset.theme;const d=m?m==='dark':t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.classList.add(d?'m-dark':'m-light')}</script>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
+h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0;text-wrap:balance}
+.sub{color:var(--mute);font-size:14px;margin:6px 0 0}
+.nav{display:flex;align-items:center;gap:6px}
+.nav button{min-width:44px;height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-size:18px}
+.nav .m{font-weight:700;font-size:20px;padding:0 8px}
+.nav .today{font-size:14px;padding:0 12px}
+.nav .mode{display:grid;place-items:center;color:var(--ink)}
+.mode .sun{color:#f2b400}
+.mode .moon{display:none;color:#9b6cff}
+:root.m-dark .mode .sun{display:none}:root.m-dark .mode .moon{display:block}
+.legend{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin:0 0 10px;flex-wrap:wrap}
+.ramp{display:flex;border-radius:4px;overflow:hidden}.ramp i{width:22px;height:12px}
+.status{font-size:13px;color:var(--mute);margin:0 0 10px}
+</style>
+<div class="top">
+  <div>
+    <h1>주도테마 캘린더</h1>
+    <p class="sub">3차 탐색 결과로 하루 테마 키워드 최대 2개, 주도주 최대 2개를 남깁니다. 주도가 없던 날은 비워 둡니다.</p>
+  </div>
+  <div class="nav">
+    <button id="prev" aria-label="이전 달">‹</button>
+    <span class="m num" id="ym"></span>
+    <button id="next" aria-label="다음 달">›</button>
+    <button class="today" id="tod">오늘</button>
+    <button id="mode" class="mode" aria-label="밝은 화면/어두운 화면 전환" title="화면 전환">
+      <svg class="sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z"/></svg>
+    </button>
+  </div>
+</div>
+<div class="legend">테마 강도 <span class="ramp"><i style="background:color-mix(in oklab,var(--up) 15%,var(--card))"></i><i style="background:color-mix(in oklab,var(--up) 40%,var(--card))"></i><i style="background:color-mix(in oklab,var(--up) 65%,var(--card))"></i><i style="background:var(--up)"></i></span> 약 → 강 · <span style="color:var(--gold)">★</span> 주도주 · <span style="color:#1f6feb;font-weight:700">✕</span> 주도 없음 · 마우스를 올리거나 칸을 누르면 사유</div>
+<p class="status" id="status">기록을 불러오는 중…</p>
+
+<style>
+.cal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.dow{font-size:13px;color:var(--mute);text-align:center;padding-bottom:2px}
+.cell{position:relative;min-height:128px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:6px 7px;text-align:left;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.cell.blank{visibility:hidden}
+.cell .d{font-size:13px;font-weight:600;color:var(--mute)}
+.cell.is-today .d{color:var(--up)}
+.cell.sel{outline:2px solid var(--ok);outline-offset:1px}
+.th{border-radius:6px;padding:2px 6px;font-size:13px;line-height:1.3;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st b{color:var(--gold)}.st .num{color:var(--up);font-weight:500;margin-left:3px}
+.sts{margin-top:auto;display:grid;gap:1px}
+.none{font-size:13px;color:var(--mute);margin-top:auto}
+.xmk{margin:auto;font-size:22px;line-height:1;font-weight:700;color:#1f6feb}
+@media(max-width:600px){.cell{min-height:104px;padding:5px 4px}.th{padding:1px 4px;font-size:12px}.st{font-size:12px}.st .num{display:none}}
+#tip{position:fixed;z-index:9;max-width:280px;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.45;padding:8px 10px;border-radius:8px;white-space:pre-line;box-shadow:0 6px 18px rgb(0 0 0/.25);opacity:0;transition:opacity .12s}
+#tip.on{opacity:1}
+</style>
+<div class="cal" id="cal" aria-label="월간 달력"></div>
+<div id="tip" role="tooltip"></div>
+
+<style>
+.sum{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0;font-size:14px;align-items:center}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 10px}
+.chip .num{color:var(--ok);font-weight:600;margin-left:4px}
+</style>
+<div class="sum" id="sum"></div>
+
+<style>
+.detail{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,3vw,24px)}
+.detail h2{font-size:22px;margin:0 0 4px;line-height:1.2}
+.detail h3{font-size:14px;color:var(--mute);font-weight:600;margin:16px 0 6px}
+.it{border-top:1px solid var(--line);padding:10px 0}
+.it .hd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.it .nm{font-weight:700;font-size:18px}
+.it .why{color:var(--mute);font-size:15px;margin:4px 0 0}
+.score{display:inline-block;border-radius:6px;padding:0 8px;font-weight:600}
+.note{color:var(--mute);font-size:14px;margin:6px 0 0}
+.memo{white-space:pre-wrap;color:var(--mute);font-size:13px;margin:14px 0 0;border-top:1px dashed var(--line);padding-top:10px}
+.acts{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<section class="detail" id="detail" aria-live="polite"></section>
+
+<p class="disc">투자 판단 참고용, 투자 권유 아님 · 작성자 이민원</p>
+
+</div>
+<script src="days.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const now=new Date();const TODAY=key(now);
+let view=new Date(now.getFullYear(),now.getMonth(),1);
+let sel=TODAY,data=window.CAL_DAYS||{};
+const clamp=v=>Math.max(0,Math.min(100,+v||0));
+const heat=s=>{const v=clamp(s);return `background:color-mix(in oklab,var(--up) ${Math.round(12+v*.88)}%,var(--card));color:${v>=55?'#fff':'inherit'}`};
+const TH=r=>(Array.isArray(r?.themes)?r.themes:[]).filter(t=>t&&t.name).slice(0,2);
+const ST=r=>(Array.isArray(r?.stocks)?r.stocks:[]).filter(t=>t&&t.name).slice(0,2);
+const fmtP=p=>p===''||p==null||isNaN(+p)?'':((+p>0?'+':'')+(+p).toFixed(2)+'%');
+const fmtV=v=>typeof v==='number'||/^\d+$/.test(v)?Number(v).toLocaleString('ko-KR')+'억':String(v);
+const tipT=t=>`${t.name}${t.score!=null?' · 강도 '+Math.round(+t.score):''}\n${t.note||''}`.trim();
+const tipS=s=>`${s.name} ${fmtP(s.chg)}${s.value?' · 거래대금 '+fmtV(s.value):''}\n${s.note||''}`.trim();
+
+function renderCal(){
+  const y=view.getFullYear(),m=view.getMonth();
+  $('ym').textContent=y+'.'+pad(m+1);
+  let h=['월','화','수','목','금'].map(d=>`<div class="dow">${d}</div>`).join('');
+  const last=new Date(y,m+1,0).getDate();let first=true;
+  for(let d=1;d<=last;d++){
+    const dt=new Date(y,m,d),w=dt.getDay();if(w===0||w===6)continue;
+    if(first){h+='<div class="cell blank"></div>'.repeat(w-1);first=false}
+    const k=key(dt),r=data[k],ts=TH(r),ss=ST(r);
+    let inner=`<span class="d num">${d}</span>`;
+    inner+=ts.map(t=>`<div class="th" style="${heat(t.score)}" data-tip="${esc(tipT(t))}">${esc(t.name)}</div>`).join('');
+    if(ss.length)inner+=`<div class="sts">${ss.map(s=>`<div class="st" data-tip="${esc(tipS(s))}"><b>★</b> ${esc(s.name)}<span class="num">${esc(fmtP(s.chg))}</span></div>`).join('')}</div>`;
+    else if(r&&!ts.length)inner+=`<div class="xmk" aria-label="주도 없음" data-tip="${esc(r.memo||'주도 없음')}">✕</div>`;
+    h+=`<button class="cell${k===TODAY?' is-today':''}${k===sel?' sel':''}" data-k="${k}" aria-label="${m+1}월 ${d}일">${inner}</button>`;
+  }
+  $('cal').innerHTML=h;renderSum(y,m);
+}
+function renderSum(y,m){
+  const pre=y+'-'+pad(m+1)+'-',cnt={};
+  for(const k in data){if(!k.startsWith(pre))continue;TH(data[k]).forEach(t=>{cnt[t.name]=(cnt[t.name]||0)+1})}
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  $('sum').innerHTML=top.length?`<span style="color:var(--mute)">이달 등장 테마</span>`+top.map(([n,c])=>`<span class="chip">${esc(n)}<span class="num">${c}일</span></span>`).join(''):'';
+}
+function renderDetail(){
+  const r=data[sel],[y,mo,d]=sel.split('-');
+  const wd='일월화수목금토'[new Date(+y,+mo-1,+d).getDay()];
+  let h=`<h2>${+mo}월 ${+d}일 (${wd})</h2>`;
+  if(!r)h+=`<p class="note">기록이 없어요.</p>`;
+  else{
+    const ts=TH(r),ss=ST(r);
+    h+=`<h3>주도테마</h3>`+(ts.length?ts.map(t=>`<div class="it"><div class="hd"><span class="nm">${esc(t.name)}</span>${t.score!=null?`<span class="score num" style="${heat(t.score)}">${esc(Math.round(+t.score))}</span>`:''}</div>${t.note?`<p class="why">${esc(t.note)}</p>`:''}</div>`).join(''):`<p class="note">추세를 지킨 주도테마 없음</p>`);
+    h+=`<h3>주도주</h3>`+(ss.length?ss.map(s=>`<div class="it"><div class="hd"><span class="nm"><span style="color:var(--gold)">★</span> ${esc(s.name)}</span><span class="num" style="color:${+s.chg<0?'var(--dn)':'var(--up)'}">${esc(fmtP(s.chg))}</span>${s.value?`<span class="num" style="color:var(--mute);font-size:14px">${esc(fmtV(s.value))}</span>`:''}${s.cap&&s.cap!=='null'?`<span style="color:var(--mute);font-size:14px">시총 ${esc(s.cap)}</span>`:''}</div>${s.note?`<p class="why">${esc(s.note)}</p>`:''}</div>`).join(''):`<p class="note">수급이 쏠리며 추세를 지킨 종목 없음</p>`);
+    if(r.memo)h+=`<p class="memo">${esc(r.memo)}</p>`;
+  }
+  $('detail').innerHTML=h;
+}
+function status(t){$('status').textContent=t}
+$('cal').addEventListener('click',e=>{const c=e.target.closest('.cell[data-k]');if(!c)return;sel=c.dataset.k;renderCal();renderDetail();if(matchMedia('(hover:none)').matches)$('detail').scrollIntoView({behavior:'smooth',block:'start'})});
+const tip=$('tip');
+$('cal').addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const t=e.target.closest('[data-tip]');if(!t){tip.classList.remove('on');return}tip.textContent=t.dataset.tip;tip.classList.add('on')});
+$('cal').addEventListener('pointermove',e=>{if(!tip.classList.contains('on'))return;const w=tip.offsetWidth,h=tip.offsetHeight;let x=e.clientX+14,y=e.clientY+16;if(x+w>innerWidth-8)x=e.clientX-w-10;if(y+h>innerHeight-8)y=e.clientY-h-10;tip.style.left=x+'px';tip.style.top=y+'px'});
+$('cal').addEventListener('pointerleave',()=>tip.classList.remove('on'));
+$('prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);renderCal()};
+$('next').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);renderCal()};
+$('tod').onclick=()=>{view=new Date(now.getFullYear(),now.getMonth(),1);sel=TODAY;renderCal();renderDetail()};
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;if(e.key==='ArrowLeft')$('prev').click();if(e.key==='ArrowRight')$('next').click()});
+const root=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)');
+let mode=null;try{const m=localStorage.getItem('cal-theme');if(m==='light'||m==='dark')mode=m}catch(e){}
+const isDark=()=>mode?mode==='dark':(root.dataset.theme?root.dataset.theme==='dark':mq.matches);
+const applyMode=()=>{const d=isDark();root.classList.toggle('m-dark',d);root.classList.toggle('m-light',!d)};
+applyMode();mq.addEventListener?.('change',applyMode);
+new MutationObserver(()=>{if(!mode)applyMode()}).observe(root,{attributes:true,attributeFilter:['data-theme']});
+$('mode').addEventListener('click',()=>{mode=isDark()?'light':'dark';try{localStorage.setItem('cal-theme',mode)}catch(e){}applyMode()});
+renderCal();renderDetail();
+const n=Object.keys(data).length;status(window.CAL_DAYS?(n?`기록된 거래일 ${n}일`:'아직 기록이 없어요.'):'기록 파일(days.js)을 불러오지 못했어요.');
+}
+</script>
+</body>
+</html>
