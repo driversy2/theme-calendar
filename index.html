@@ -95,11 +95,12 @@ h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0;text-wrap:balance}
 .sum:empty{display:none}
 .sum h3{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--mute)}
 .sum ol{list-style:none;margin:0;padding:0}
-.sum li{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto;align-items:baseline;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
-.sum li i{font-style:normal;color:var(--mute);font-size:14px}.sum li.r1{font-weight:700}.sum li.r1 i{color:var(--gold)}
+.sum li{display:grid;grid-template-columns:2em minmax(0,1fr) auto;align-items:center;min-height:40px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.sum li i{padding-left:4px;font-style:normal;color:var(--mute);font-size:14px}.sum li.r1{font-weight:700}.sum li.r1 i{padding:0;font-size:19px;line-height:1}
+.sum .nm2{display:flex;align-items:center;gap:8px}.sum em{flex:none;font-style:normal;font-size:12px;font-weight:500;line-height:1.3;color:var(--mute);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
 .sum li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sum li b{font-weight:500;color:var(--mute);font-size:14px;padding-left:8px}.sum li.r1 b{color:var(--ink);font-weight:600}
-@media(max-width:600px){.rk{gap:8px}.sum{padding:10px 10px 2px}.sum li{font-size:14px}}
+@media(max-width:600px){.rk{grid-template-columns:minmax(0,1fr)}}
 </style>
 <div class="rk"><section class="sum" id="sum"></section><section class="sum" id="sum2"></section></div>
 
@@ -183,13 +184,17 @@ function renderCal(){
 }
 function renderSum(y,m){
   const pre=y+'-'+pad(m+1)+'-',days=Object.keys(data).filter(k=>k.startsWith(pre));
-  // 나온 날 수 순위(같으면 공동 순위). 같은 순위 안에서는 평균 등락률이 높은 종목이 앞
-  const rank=(id,label,pick)=>{
-    const c={};days.forEach(k=>pick(data[k]).forEach(x=>{const o=c[x.name]||(c[x.name]={n:0,p:0});o.n++;o.p+=+x.chg||0}));
+  // 종목의 테마: 사유 맨 앞에 적힌 이름과 맞는 그날 테마
+  const themeOf=(r,x)=>TH(r).find(t=>String(x.note||'').slice(0,30).includes(t.name.split(/[·(\s]/)[0]))?.name.replace(/\(.*/,'');
+  // 순위: 나온 날 수. 같으면 종목은 평균 등락률, 테마는 평균 강도가 높은 쪽이 앞
+  const rank=(id,label,pick,f)=>{
+    const c={};days.sort().forEach(k=>pick(data[k]).forEach(x=>{const o=c[x.name]||(c[x.name]={n:0,p:0,t:{}});o.n++;o.p+=+x[f]||0;
+      const t=f==='chg'&&themeOf(data[k],x);if(t)o.t[t]=(o.t[t]||0)+1}));
     const a=Object.entries(c).sort((a,b)=>b[1].n-a[1].n||b[1].p/b[1].n-a[1].p/a[1].n);
-    $(id).innerHTML=a.length?`<h3>${label}</h3><ol>`+a.slice(0,6).map(([n,o])=>{const r=a.findIndex(e=>e[1].n===o.n)+1;return `<li${r===1?' class="r1"':''}><i class="num">${r}</i><span>${esc(n)}</span><b class="num">${o.n}일</b></li>`}).join('')+'</ol>':'';
+    $(id).innerHTML=a.length?`<h3>${label}</h3><ol>`+a.slice(0,6).map(([n,o],i)=>{const t=Object.entries(o.t).reverse().sort((a,b)=>b[1]-a[1])[0];
+      return `<li${i<2?' class="r1"':''}><i class="num">${['<span role="img" aria-label="1위 금메달">🥇</span>','<span role="img" aria-label="2위 은메달">🥈</span>'][i]||i+1}</i><span class="nm2"><span>${esc(n)}</span>${t?`<em>${esc(t[0])}</em>`:''}</span><b class="num">${o.n}일</b></li>`}).join('')+'</ol>':'';
   };
-  rank('sum','이달 주도테마',TH);rank('sum2','이달 주도주',ST);
+  rank('sum','이달 주도테마',TH,'score');rank('sum2','이달 주도주',ST,'chg');
 }
 function renderDetail(){
   const r=data[sel],[y,mo,d]=sel.split('-');
