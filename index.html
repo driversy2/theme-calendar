@@ -43,7 +43,8 @@ h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0;text-wrap:balance}
 .mode .moon{display:none;color:#9b6cff}
 :root.m-dark .mode .sun{display:none}:root.m-dark .mode .moon{display:block}
 .legend{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin:0 0 10px;flex-wrap:wrap}
-.ramp{display:flex;border-radius:4px;overflow:hidden}.ramp i{width:22px;height:12px}
+.ramp{display:flex;border-radius:5px;overflow:hidden}.ramp i{font-style:normal;font-size:12px;font-weight:600;line-height:1.3;padding:2px 7px;white-space:nowrap}
+.h1{background:#8b93a1;color:#14161a}.h2{background:#f7dc6f;color:#14161a}.h3{background:#f5963a;color:#14161a}.h4{background:#d92b2b;color:#fff}.h5{background:#86104f;color:#fff}
 .status{font-size:13px;color:var(--mute);margin:0 0 10px}
 </style>
 <div class="top">
@@ -62,7 +63,7 @@ h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0;text-wrap:balance}
     </button>
   </div>
 </div>
-<div class="legend">테마 강도 <span class="ramp"><i style="background:color-mix(in oklab,var(--up) 15%,var(--card))"></i><i style="background:color-mix(in oklab,var(--up) 40%,var(--card))"></i><i style="background:color-mix(in oklab,var(--up) 65%,var(--card))"></i><i style="background:var(--up)"></i></span> 약 → 강 · <span style="color:var(--gold)">★</span> 주도주 · <span style="color:#1f6feb;font-weight:700">✕</span> 주도 없음 · 마우스를 올리거나 칸을 누르면 사유</div>
+<div class="legend">테마 강도 <span class="ramp"><i class="h1">매우 약 ~19</i><i class="h2">약 20~</i><i class="h3">중 30~</i><i class="h4">강 40~</i><i class="h5">매우 강 60~</i></span> · <span style="color:var(--gold)">★</span> 주도주 · <span style="color:#1f6feb;font-weight:700">✕</span> 주도 없음 · 마우스를 올리거나 칸을 누르면 사유</div>
 <p class="status" id="status">기록을 불러오는 중…</p>
 
 <style>
@@ -73,7 +74,8 @@ h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0;text-wrap:balance}
 .cell .d{font-size:13px;font-weight:600;color:var(--mute)}
 .cell.is-today .d{color:var(--up)}
 .cell.sel{outline:2px solid var(--ok);outline-offset:1px}
-.th{border-radius:6px;padding:2px 6px;font-size:13px;line-height:1.3;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.th{border-radius:6px;padding:2px 6px;font-size:13px;line-height:1.3;font-weight:600;display:flex;justify-content:space-between;gap:4px}
+.th span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.th b{font-size:12px}
 .st{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st b{color:var(--gold)}.st .num{color:var(--up);font-weight:500;margin-left:3px}
 .sts{margin-top:auto;display:grid;gap:1px}
@@ -81,7 +83,7 @@ h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0;text-wrap:balance}
 .cell.off{background:color-mix(in oklab,var(--mute) 12%,var(--bg))}
 .hol{margin:auto;text-align:center;font-size:15px;line-height:1.35;font-weight:700;color:var(--mute)}.hol small{display:block;font-size:12px;font-weight:400}
 .xmk{margin:auto;font-size:22px;line-height:1;font-weight:700;color:#1f6feb}
-@media(max-width:600px){.cell{min-height:104px;padding:5px 4px}.th{padding:1px 4px;font-size:12px}.st{font-size:12px}.st .num{display:none}}
+@media(max-width:600px){.cell{min-height:104px;padding:5px 4px}.th{padding:1px 4px;font-size:12px}.st{font-size:12px}.st .num,.th b{display:none}}
 #tip{position:fixed;z-index:9;max-width:280px;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.45;padding:8px 10px;border-radius:8px;white-space:pre-line;box-shadow:0 6px 18px rgb(0 0 0/.25);opacity:0;transition:opacity .12s}
 #tip.on{opacity:1}
 </style>
@@ -147,7 +149,7 @@ const HOL={
  '2027-12-31':'연말 휴장'
 };
 const clamp=v=>Math.max(0,Math.min(100,+v||0));
-const heat=s=>{const v=clamp(s);return `background:color-mix(in oklab,var(--up) ${Math.round(12+v*.88)}%,var(--card));color:${v>=55?'#fff':'inherit'}`};
+const heat=s=>{const v=Math.round(clamp(s));return v>=60?'h5':v>=40?'h4':v>=30?'h3':v>=20?'h2':'h1'};
 const TH=r=>(Array.isArray(r?.themes)?r.themes:[]).filter(t=>t&&t.name).slice(0,2);
 const ST=r=>(Array.isArray(r?.stocks)?r.stocks:[]).filter(t=>t&&t.name).slice(0,2);
 const fmtP=p=>p===''||p==null||isNaN(+p)?'':((+p>0?'+':'')+(+p).toFixed(2)+'%');
@@ -165,7 +167,7 @@ function renderCal(){
     if(first){h+='<div class="cell blank"></div>'.repeat(w-1);first=false}
     const k=key(dt),r=data[k],ts=TH(r),ss=ST(r);
     let inner=`<span class="d num">${d}</span>`;
-    inner+=ts.map(t=>`<div class="th" style="${heat(t.score)}" data-tip="${esc(tipT(t))}">${esc(t.name)}</div>`).join('');
+    inner+=ts.map(t=>`<div class="th ${heat(t.score)}" data-tip="${esc(tipT(t))}"><span>${esc(t.name)}</span>${t.score!=null?`<b class="num">${esc(Math.round(+t.score))}</b>`:''}</div>`).join('');
     if(ss.length)inner+=`<div class="sts">${ss.map(s=>`<div class="st" data-tip="${esc(tipS(s))}"><b>★</b> ${esc(s.name)}<span class="num">${esc(fmtP(s.chg))}</span></div>`).join('')}</div>`;
     else if(r&&!ts.length)inner+=`<div class="xmk" aria-label="주도 없음" data-tip="${esc(r.memo||'주도 없음')}">✕</div>`;
     if(!r&&HOL[k])inner+=`<div class="hol" data-tip="${esc('휴장 · '+HOL[k])}">휴장<small>${esc(HOL[k])}</small></div>`;
@@ -186,7 +188,7 @@ function renderDetail(){
   if(!r)h+=`<p class="note">${HOL[sel]?'휴장 · '+esc(HOL[sel]):'기록이 없어요.'}</p>`;
   else{
     const ts=TH(r),ss=ST(r);
-    h+=`<h3>주도테마</h3>`+(ts.length?ts.map(t=>`<div class="it"><div class="hd"><span class="nm">${esc(t.name)}</span>${t.score!=null?`<span class="score num" style="${heat(t.score)}">${esc(Math.round(+t.score))}</span>`:''}</div>${t.note?`<p class="why">${esc(t.note)}</p>`:''}</div>`).join(''):`<p class="note">추세를 지킨 주도테마 없음</p>`);
+    h+=`<h3>주도테마</h3>`+(ts.length?ts.map(t=>`<div class="it"><div class="hd"><span class="nm">${esc(t.name)}</span>${t.score!=null?`<span class="score num ${heat(t.score)}">${esc(Math.round(+t.score))}</span>`:''}</div>${t.note?`<p class="why">${esc(t.note)}</p>`:''}</div>`).join(''):`<p class="note">추세를 지킨 주도테마 없음</p>`);
     h+=`<h3>주도주</h3>`+(ss.length?ss.map(s=>`<div class="it"><div class="hd"><span class="nm"><span style="color:var(--gold)">★</span> ${esc(s.name)}</span><span class="num" style="color:${+s.chg<0?'var(--dn)':'var(--up)'}">${esc(fmtP(s.chg))}</span>${s.value?`<span class="num" style="color:var(--mute);font-size:14px">${esc(fmtV(s.value))}</span>`:''}${s.cap&&s.cap!=='null'?`<span style="color:var(--mute);font-size:14px">시총 ${esc(s.cap)}</span>`:''}</div>${s.note?`<p class="why">${esc(s.note)}</p>`:''}</div>`).join(''):`<p class="note">수급이 쏠리며 추세를 지킨 종목 없음</p>`);
     if(r.memo)h+=`<p class="memo">${esc(r.memo)}</p>`;
   }
