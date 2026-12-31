@@ -43,6 +43,7 @@ h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0;text-wrap:balance}
 .mode .moon{display:none;color:#9b6cff}
 :root.m-dark .mode .sun{display:none}:root.m-dark .mode .moon{display:block}
 .legend{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin:0 0 10px;flex-wrap:wrap}
+.ramp{display:flex;border-radius:4px;overflow:hidden}.ramp i{width:22px;height:12px}
 .h1{background:#8b93a1;color:#14161a}.h2{background:#f7dc6f;color:#14161a}.h3{background:#f5963a;color:#14161a}.h4{background:#d92b2b;color:#fff}.h5{background:#86104f;color:#fff}
 .status{font-size:13px;color:var(--mute);margin:0 0 10px}
 </style>
@@ -62,7 +63,7 @@ h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0;text-wrap:balance}
     </button>
   </div>
 </div>
-<div class="legend"><span style="color:var(--gold)">★</span> 주도주 · 마우스를 올리거나 칸을 누르면 사유</div>
+<div class="legend">테마 강도 <span class="ramp"><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><i class="h5"></i></span> 약 → 강 · <span style="color:var(--gold)">★</span> 주도주 · 마우스를 올리거나 칸을 누르면 사유</div>
 <p class="status" id="status">기록을 불러오는 중…</p>
 
 <style>
