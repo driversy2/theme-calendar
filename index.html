@@ -92,9 +92,11 @@ h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0;text-wrap:balance}
 <style>
 .sum{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0;font-size:14px;align-items:center}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 10px}
+.lb{color:var(--mute);min-width:6em}.chip b{color:var(--gold);font-size:13px}
 .chip .num{color:var(--ok);font-weight:600;margin-left:4px}
 </style>
 <div class="sum" id="sum"></div>
+<div class="sum" id="sum2"></div>
 
 <style>
 .detail{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,3vw,24px)}
@@ -175,10 +177,14 @@ function renderCal(){
   $('cal').innerHTML=h;renderSum(y,m);
 }
 function renderSum(y,m){
-  const pre=y+'-'+pad(m+1)+'-',cnt={};
-  for(const k in data){if(!k.startsWith(pre))continue;TH(data[k]).forEach(t=>{cnt[t.name]=(cnt[t.name]||0)+1})}
-  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,6);
-  $('sum').innerHTML=top.length?`<span style="color:var(--mute)">이달 등장 테마</span>`+top.map(([n,c])=>`<span class="chip">${esc(n)}<span class="num">${c}일</span></span>`).join(''):'';
+  const pre=y+'-'+pad(m+1)+'-',days=Object.keys(data).filter(k=>k.startsWith(pre));
+  // 나온 날 수 순위(같으면 공동 순위). 같은 순위 안에서는 평균 등락률이 높은 종목이 앞
+  const rank=(id,label,pick)=>{
+    const c={};days.forEach(k=>pick(data[k]).forEach(x=>{const o=c[x.name]||(c[x.name]={n:0,p:0});o.n++;o.p+=+x.chg||0}));
+    const a=Object.entries(c).sort((a,b)=>b[1].n-a[1].n||b[1].p/b[1].n-a[1].p/a[1].n);
+    $(id).innerHTML=a.length?`<span class="lb">${label}</span>`+a.slice(0,6).map(([n,o])=>`<span class="chip"><b>${a.findIndex(e=>e[1].n===o.n)+1}위</b> ${esc(n)}<span class="num">${o.n}일</span></span>`).join(''):'';
+  };
+  rank('sum','이달 주도테마',TH);rank('sum2','이달 주도주',ST);
 }
 function renderDetail(){
   const r=data[sel],[y,mo,d]=sel.split('-');
