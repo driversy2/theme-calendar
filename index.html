@@ -14,7 +14,7 @@
    COLOUR/TYPE: 종이 흰/먹색, 상승 빨강 #e0262b · IBM Plex Sans KR + Plex Mono 숫자
    LAYOUT: 월 이동 → 달력 → 선택한 날 상세 */
 :root{color-scheme:light;--bg:#f6f5f1;--card:#fff;--ink:#14161a;--mute:#6b6f78;--line:#e3e1da;--up:#e0262b;--dn:#1f5fd6;--gold:#b07800;--ok:#17894a}
-html:root.m-dark{color-scheme:dark;--bg:#101215;--card:#181b20;--ink:#eceef2;--mute:#949aa5;--line:#2a2e36;--gold:#f2b632;--ok:#3ecf7a}
+html:root.m-dark{color-scheme:dark;--bg:#101215;--card:#181b20;--ink:#eceef2;--mute:#949aa5;--line:#2a2e36;--gold:#f2b632;--ok:#3ecf7a;--dn:#7aa7ff}
 html:root.m-light{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
@@ -63,7 +63,7 @@ h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0;text-wrap:balance}
     </button>
   </div>
 </div>
-<div class="legend">테마 강도 <span class="ramp"><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><i class="h5"></i></span> 약 → 강 · <span style="color:var(--gold)">★</span> 주도주 · 마우스를 올리거나 칸을 누르면 사유</div>
+<div class="legend">테마 강도 <span class="ramp"><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><i class="h5"></i></span> 약 → 강 · <span style="color:var(--gold)">★</span> 주도주 · 날짜 옆 막대는 코스피·코스닥 · 마우스를 올리거나 칸을 누르면 사유</div>
 <p class="status" id="status">기록을 불러오는 중…</p>
 
 <style>
@@ -72,6 +72,7 @@ h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0;text-wrap:balance}
 .cell{position:relative;min-height:128px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:6px 7px;text-align:left;display:flex;flex-direction:column;gap:3px;overflow:hidden}
 .cell.blank{visibility:hidden}
 .cell .d{font-size:13px;font-weight:600;color:var(--mute)}
+.cell .d{display:flex;justify-content:space-between;align-items:center;height:20px}.ixb{display:block;flex:none}
 .cell.is-today .d{color:var(--up)}
 .cell.sel{outline:2px solid var(--ok);outline-offset:1px}
 .th{border-radius:6px;padding:2px 6px;font-size:13px;line-height:1.3;font-weight:600;display:flex;justify-content:space-between;gap:4px}
@@ -155,6 +156,10 @@ const HOL={
  '2027-12-27':'성탄절 대체공휴일',
  '2027-12-31':'연말 휴장'
 };
+// 지수 막대: 왼쪽 코스피, 오른쪽 코스닥. 위=상승, 아래=하락, 길이는 ±3%에서 최대
+const IX=r=>Array.isArray(r?.idx)&&r.idx.length===2?r.idx.map(Number):null;
+const ixT=v=>v.map((n,i)=>['코스피','코스닥'][i]+' '+(n>0?'+':n<0?'−':'')+Math.abs(n).toFixed(2)+'%');
+const ixBar=v=>v?`<svg class="ixb" viewBox="0 0 19 20" width="19" height="20" role="img" aria-label="${ixT(v).join(', ')}" data-tip="${ixT(v).join('\n')}"><path fill="transparent" d="M0 0H19V20H0z"/><path d="M0 10H19" stroke="var(--mute)" stroke-opacity=".55"/>${v.map((n,i)=>{const h=Math.max(1.5,Math.min(9.5,Math.abs(n)*3.17));return `<rect x="${i?11:2}" y="${n<0?10:10-h}" width="6" height="${h}" rx="1" fill="var(--${n<0?'dn':n>0?'up':'mute'})"/>`}).join('')}</svg>`:'';
 const clamp=v=>Math.max(0,Math.min(100,+v||0));
 const heat=s=>{const v=Math.round(clamp(s));return v>=60?'h5':v>=40?'h4':v>=30?'h3':v>=20?'h2':'h1'};
 const TH=r=>(Array.isArray(r?.themes)?r.themes:[]).filter(t=>t&&t.name).slice(0,2);
@@ -173,7 +178,7 @@ function renderCal(){
     const dt=new Date(y,m,d),w=dt.getDay();if(w===0||w===6)continue;
     if(first){h+='<div class="cell blank"></div>'.repeat(w-1);first=false}
     const k=key(dt),r=data[k],ts=TH(r),ss=ST(r);
-    let inner=`<span class="d num">${d}</span>`;
+    let inner=`<span class="d num">${d}${ixBar(IX(r))}</span>`;
     inner+=ts.map(t=>`<div class="th ${heat(t.score)}" data-tip="${esc(tipT(t))}"><span>${esc(t.name)}</span>${t.score!=null?`<b class="num">${esc(Math.round(+t.score))}</b>`:''}</div>`).join('');
     if(ss.length)inner+=`<div class="sts">${ss.map(s=>`<div class="st" data-tip="${esc(tipS(s))}"><b>★</b> ${esc(s.name)}<span class="num">${esc(fmtP(s.chg))}</span></div>`).join('')}</div>`;
     else if(r&&!ts.length)inner+=`<div class="hol" data-tip="${esc(r.memo||'하락장')}">하락장</div>`;
@@ -200,6 +205,7 @@ function renderDetail(){
   const r=data[sel],[y,mo,d]=sel.split('-');
   const wd='일월화수목금토'[new Date(+y,+mo-1,+d).getDay()];
   let h=`<h2>${+mo}월 ${+d}일 (${wd})</h2>`;
+  const iv=IX(r);if(iv)h+=`<p class="note num">${ixT(iv).map((t,i)=>`<span style="margin-right:14px">${t.split(' ')[0]} <b style="color:var(--${iv[i]<0?'dn':'up'})">${t.split(' ')[1]}</b></span>`).join('')}</p>`;
   if(!r)h+=`<p class="note">${HOL[sel]?'휴장 · '+esc(HOL[sel]):'기록이 없어요.'}</p>`;
   else{
     const ts=TH(r),ss=ST(r);
