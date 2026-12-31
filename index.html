@@ -62,7 +62,7 @@ h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0;text-wrap:balance}
     </button>
   </div>
 </div>
-<div class="legend"><span style="color:var(--gold)">★</span> 주도주 · <span style="color:#1f6feb;font-weight:700">✕</span> 하락장 · 마우스를 올리거나 칸을 누르면 사유</div>
+<div class="legend"><span style="color:var(--gold)">★</span> 주도주 · 마우스를 올리거나 칸을 누르면 사유</div>
 <p class="status" id="status">기록을 불러오는 중…</p>
 
 <style>
@@ -81,7 +81,6 @@ h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0;text-wrap:balance}
 .none{font-size:13px;color:var(--mute);margin-top:auto}
 .cell.off{background:color-mix(in oklab,var(--mute) 12%,var(--bg))}
 .hol{margin:auto;text-align:center;font-size:15px;line-height:1.35;font-weight:700;color:var(--mute)}.hol small{display:block;font-size:12px;font-weight:400}
-.xmk{margin:auto;font-size:22px;line-height:1;font-weight:700;color:#1f6feb;text-align:center}.xmk small{display:block;font-size:13px;line-height:1.35;margin-top:4px}
 @media(max-width:600px){.cell{min-height:104px;padding:5px 4px}.th{padding:1px 4px;font-size:12px}.st{font-size:12px}.st .num,.th b{display:none}}
 #tip{position:fixed;z-index:9;max-width:280px;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.45;padding:8px 10px;border-radius:8px;white-space:pre-line;box-shadow:0 6px 18px rgb(0 0 0/.25);opacity:0;transition:opacity .12s}
 #tip.on{opacity:1}
@@ -168,9 +167,9 @@ function renderCal(){
     let inner=`<span class="d num">${d}</span>`;
     inner+=ts.map(t=>`<div class="th ${heat(t.score)}" data-tip="${esc(tipT(t))}"><span>${esc(t.name)}</span>${t.score!=null?`<b class="num">${esc(Math.round(+t.score))}</b>`:''}</div>`).join('');
     if(ss.length)inner+=`<div class="sts">${ss.map(s=>`<div class="st" data-tip="${esc(tipS(s))}"><b>★</b> ${esc(s.name)}<span class="num">${esc(fmtP(s.chg))}</span></div>`).join('')}</div>`;
-    else if(r&&!ts.length)inner+=`<div class="xmk" data-tip="${esc(r.memo||'하락장')}">✕<small>하락장</small></div>`;
+    else if(r&&!ts.length)inner+=`<div class="hol" data-tip="${esc(r.memo||'하락장')}">하락장</div>`;
     if(!r&&HOL[k])inner+=`<div class="hol" data-tip="${esc('휴장 · '+HOL[k])}">휴장<small>${esc(HOL[k])}</small></div>`;
-    h+=`<button class="cell${!r&&HOL[k]?' off':''}${k===TODAY?' is-today':''}${k===sel?' sel':''}" data-k="${k}" aria-label="${m+1}월 ${d}일">${inner}</button>`;
+    h+=`<button class="cell${(r?!ts.length&&!ss.length:HOL[k])?' off':''}${k===TODAY?' is-today':''}${k===sel?' sel':''}" data-k="${k}" aria-label="${m+1}월 ${d}일">${inner}</button>`;
   }
   $('cal').innerHTML=h;renderSum(y,m);
 }
