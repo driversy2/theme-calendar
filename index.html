@@ -78,6 +78,8 @@ h1{font-size:clamp(26px,5vw,40px);line-height:1.05;margin:0;text-wrap:balance}
 .st b{color:var(--gold)}.st .num{color:var(--up);font-weight:500;margin-left:3px}
 .sts{margin-top:auto;display:grid;gap:1px}
 .none{font-size:13px;color:var(--mute);margin-top:auto}
+.cell.off{background:color-mix(in oklab,var(--mute) 12%,var(--bg))}
+.hol{margin:auto;text-align:center;font-size:15px;line-height:1.35;font-weight:700;color:var(--mute)}.hol small{display:block;font-size:12px;font-weight:400}
 .xmk{margin:auto;font-size:22px;line-height:1;font-weight:700;color:#1f6feb}
 @media(max-width:600px){.cell{min-height:104px;padding:5px 4px}.th{padding:1px 4px;font-size:12px}.st{font-size:12px}.st .num{display:none}}
 #tip{position:fixed;z-index:9;max-width:280px;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.45;padding:8px 10px;border-radius:8px;white-space:pre-line;box-shadow:0 6px 18px rgb(0 0 0/.25);opacity:0;transition:opacity .12s}
@@ -123,6 +125,27 @@ const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const now=new Date();const TODAY=key(now);
 let view=new Date(now.getFullYear(),now.getMonth(),1);
 let sel=TODAY,data=window.CAL_DAYS||{};
+// 증시 휴장일(평일만). 임시공휴일은 한 줄 추가합니다.
+const HOL={
+ '2026-12-25':'성탄절',
+ '2026-12-31':'연말 휴장',
+ '2027-01-01':'신정',
+ '2027-02-08':'설날 연휴',
+ '2027-02-09':'설날 대체공휴일',
+ '2027-03-01':'삼일절',
+ '2027-05-03':'노동절 대체공휴일',
+ '2027-05-05':'어린이날',
+ '2027-05-13':'부처님오신날',
+ '2027-07-19':'제헌절 대체공휴일',
+ '2027-08-16':'광복절 대체공휴일',
+ '2027-09-14':'추석 연휴',
+ '2027-09-15':'추석',
+ '2027-09-16':'추석 연휴',
+ '2027-10-04':'개천절 대체공휴일',
+ '2027-10-11':'한글날 대체공휴일',
+ '2027-12-27':'성탄절 대체공휴일',
+ '2027-12-31':'연말 휴장'
+};
 const clamp=v=>Math.max(0,Math.min(100,+v||0));
 const heat=s=>{const v=clamp(s);return `background:color-mix(in oklab,var(--up) ${Math.round(12+v*.88)}%,var(--card));color:${v>=55?'#fff':'inherit'}`};
 const TH=r=>(Array.isArray(r?.themes)?r.themes:[]).filter(t=>t&&t.name).slice(0,2);
@@ -145,7 +168,8 @@ function renderCal(){
     inner+=ts.map(t=>`<div class="th" style="${heat(t.score)}" data-tip="${esc(tipT(t))}">${esc(t.name)}</div>`).join('');
     if(ss.length)inner+=`<div class="sts">${ss.map(s=>`<div class="st" data-tip="${esc(tipS(s))}"><b>★</b> ${esc(s.name)}<span class="num">${esc(fmtP(s.chg))}</span></div>`).join('')}</div>`;
     else if(r&&!ts.length)inner+=`<div class="xmk" aria-label="주도 없음" data-tip="${esc(r.memo||'주도 없음')}">✕</div>`;
-    h+=`<button class="cell${k===TODAY?' is-today':''}${k===sel?' sel':''}" data-k="${k}" aria-label="${m+1}월 ${d}일">${inner}</button>`;
+    if(!r&&HOL[k])inner+=`<div class="hol" data-tip="${esc('휴장 · '+HOL[k])}">휴장<small>${esc(HOL[k])}</small></div>`;
+    h+=`<button class="cell${!r&&HOL[k]?' off':''}${k===TODAY?' is-today':''}${k===sel?' sel':''}" data-k="${k}" aria-label="${m+1}월 ${d}일">${inner}</button>`;
   }
   $('cal').innerHTML=h;renderSum(y,m);
 }
@@ -159,7 +183,7 @@ function renderDetail(){
   const r=data[sel],[y,mo,d]=sel.split('-');
   const wd='일월화수목금토'[new Date(+y,+mo-1,+d).getDay()];
   let h=`<h2>${+mo}월 ${+d}일 (${wd})</h2>`;
-  if(!r)h+=`<p class="note">기록이 없어요.</p>`;
+  if(!r)h+=`<p class="note">${HOL[sel]?'휴장 · '+esc(HOL[sel]):'기록이 없어요.'}</p>`;
   else{
     const ts=TH(r),ss=ST(r);
     h+=`<h3>주도테마</h3>`+(ts.length?ts.map(t=>`<div class="it"><div class="hd"><span class="nm">${esc(t.name)}</span>${t.score!=null?`<span class="score num" style="${heat(t.score)}">${esc(Math.round(+t.score))}</span>`:''}</div>${t.note?`<p class="why">${esc(t.note)}</p>`:''}</div>`).join(''):`<p class="note">추세를 지킨 주도테마 없음</p>`);
